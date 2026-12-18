@@ -1,4 +1,5 @@
 const icons = {
+  dashboard: '<path d="M3.3 20a10.5 10.5 0 1 1 17.4 0Z" stroke-width="1.7"/><g fill="currentColor" stroke="none"><circle cx="5.1" cy="14" r="1.15"/><circle cx="7.1" cy="9.1" r="1.15"/><circle cx="12" cy="7.1" r="1.15"/><circle cx="18.9" cy="14" r="1.15"/><circle cx="12" cy="16.2" r="2.1"/></g><path d="m12 16.2 4.7-7.6" stroke-width="2"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
   chevron: '<path d="m9 18 6-6-6-6"/>',
@@ -55,8 +56,10 @@ function icon(name, cls = '') {
 
 function shell() {
   const active = document.body.dataset.active || '';
+  const moderator = active === 'moderator';
   const publicPage = document.body.dataset.public === 'true';
   const nav = [
+    ['moderator', 'dashboard', 'Дашборд', '', 'moderator.html'],
     ['videos', 'sitePlayCircle', 'Мои видео', '', '#'],
     ['upload', 'sitePlusCircle', 'Добавить видео', '', '#'],
     ['playlists', 'list', 'Плейлисты', '4', 'index.html'],
@@ -76,14 +79,18 @@ function shell() {
         <a class="header__logo" href="home.html"><img src="assets/logo.svg" alt="Aestube"></a>
         <label class="header__search">${icon('search')}<input type="search" placeholder="Поиск видео, авторов и плейлистов"></label>
         <div class="nt-header" data-notifications></div>
-        <a class="header__user" href="my-highlights.html" aria-label="Мой кабинет"><img class="avatar" src="assets/avatar.jpg" alt=""><span class="header__user-name">Делис</span>${window.AestubeCommunity ? window.AestubeCommunity.badge(window.AestubeCommunity.currentAuthor()) : '<span class="pro-badge">PRO</span>'}${icon('chevron','header__profile-arrow')}</a>
+        <a class="header__user" href="${moderator ? 'moderator.html' : 'my-highlights.html'}" aria-label="Мой кабинет">
+          ${moderator ? '<img class="avatar" src="assets/moderator-avatar.jpg" alt=""><span class="header__user-name">Модератор</span>' :
+            `<img class="avatar" src="assets/avatar.jpg" alt=""><span class="header__user-name">Делис</span>${window.AestubeCommunity ? window.AestubeCommunity.badge(window.AestubeCommunity.currentAuthor()) : '<span class="pro-badge">PRO</span>'}`}
+          ${icon('chevron','header__profile-arrow')}
+        </a>
         <div class="language" data-language>
           <button class="language__toggle" type="button" data-language-toggle aria-expanded="false" aria-haspopup="menu" aria-controls="header-language-menu"><span data-language-label>Русский</span>${icon('chevronDown')}</button>
           <div class="language__menu" id="header-language-menu" role="menu" aria-label="Выберите язык" data-language-menu hidden></div>
         </div>
       </div>
       <nav class="header__nav">
-        <a class="nav-chip" href="highlights.html">Актуальное</a><a class="nav-chip" href="home.html#new">Новое</a><a class="nav-chip" href="home.html#popular">Популярное</a><a class="nav-chip" href="home.html#best">Лучшее</a><a class="nav-chip" href="authors.html">Авторы</a><a class="nav-chip" href="home.html#categories">Категории</a>
+        <a class="nav-chip" href="home.html#new">Новое</a><a class="nav-chip" href="home.html#popular">Популярное</a><a class="nav-chip" href="home.html#best">Лучшее</a><a class="nav-chip" href="authors.html">Авторы</a><a class="nav-chip" href="home.html#categories">Категории</a>
       </nav>
     </header>`);
 
@@ -92,7 +99,7 @@ function shell() {
     el.className = 'sidebar';
     el.innerHTML = `
       <nav class="side-nav">
-        ${nav.map(([id, ic, label, count, href], i) => `${i === 5 ? '<div class="side-nav__divider"></div>' : ''}<a class="${active === id ? 'active' : ''}" href="${href}">${icon(ic)}<span>${label}</span>${count ? `<em class="side-nav__count">${count}</em>` : ''}</a>`).join('')}
+        ${nav.map(([id, ic, label, count, href]) => `${id === 'videos' || id === 'history' ? '<div class="side-nav__divider"></div>' : ''}<a class="${active === id ? 'active' : ''}" href="${href}">${icon(ic)}<span>${label}</span>${count ? `<em class="side-nav__count">${count}</em>` : ''}</a>`).join('')}
         <div class="side-nav__divider"></div><a href="#">${icon('siteLogout')}<span>Выйти</span></a>
       </nav>`;
   });

@@ -438,7 +438,7 @@
   }
   function start() {
     const page=document.body.dataset.highlightsPage;
-    if(document.body.dataset.active) {const nav=document.createElement('nav');nav.className='hl-mobile-nav';nav.innerHTML='<a href="index.html">Плейлисты</a><a href="gallery.html">Галерея</a><a href="my-highlights.html">Актуальное</a>';$('.content')?.prepend(nav);}
+    if(document.body.dataset.active) {const nav=document.createElement('nav');nav.className='hl-mobile-nav';nav.innerHTML='<a href="moderator.html">Дашборд</a><a href="index.html">Плейлисты</a><a href="gallery.html">Галерея</a><a href="my-highlights.html">Актуальное</a>';$('.content')?.prepend(nav);}
     $('.mobile-menu')?.addEventListener('click',()=>$('.header__nav')?.classList.toggle('is-open'));
     if(page === 'home') {feed();home();}
     if(page === 'feed')feed();

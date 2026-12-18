@@ -53,10 +53,14 @@
   const today = () => {const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
   const dateText = date => new Date(`${date}T12:00:00`).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}).replace(/\s?г\.$/,'');
   const countText = n => n % 10 >= 2 && n % 10 <= 4 && !(n % 100 >= 12 && n % 100 <= 14) ? `${n} раза` : `${n} раз`;
+  const moderationKey = 'aestube-moderation-v1';
+  let moderation = {};
+  try { moderation = JSON.parse(localStorage.getItem(moderationKey)) || {}; } catch (_) {}
   function enrich(a) {
     const data = meta[a.id] || {number:a.id,joined:'2025-01-01',views:0};
     const own = overrides[a.id] || {};
-    const role=data.role || 'none',level=data.level || 'regular',pro=level==='pro';
+    const changes = moderation.accounts?.[a.id];
+    const role=changes?.role || data.role || 'none',level=changes?.level || data.level || 'regular',pro=level==='pro';
     return {...a,...data,role,level,pro,nickname:pro ? own.nickname ?? data.nickname ?? '' : data.nickname || ''};
   }
   const currentAuthor = () => enrich(authors.find(a=>a.id==='delis') || {id:'delis',name:'Делис'});
@@ -190,4 +194,5 @@
     $('[data-copy-profile]').onclick=async()=>{try{await navigator.clipboard.writeText($('[data-nickname-url]').textContent);showToast('Ссылка на профиль скопирована');}catch(_){showToast('Выделите ссылку и скопируйте её вручную');}};
   }
   window.AestubeCommunity={init:list=>{authors=list;return list.map(enrich);},enrich,findAuthor,fromURL,currentAuthor,profileURL,collectionURL,normalizeProfileURL,badge,profileFeatures,tabs,bindAwards,renderCollection,initProfileCollection,initFilter,initSettings};
+  Object.assign(window.AestubeCommunity, {moderation, moderationKey, roles:ROLES, allAuthors:()=>authors.map(enrich)});
 })();

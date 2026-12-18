@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Дашборд — Aestube</title>
+  <link rel="stylesheet" href="assets/styles.css">
+  <link rel="stylesheet" href="assets/highlights.css">
+  <link rel="stylesheet" href="assets/community.css">
+  <link rel="stylesheet" href="assets/notifications.css">
+  <link rel="stylesheet" href="assets/moderator.css">
+  <script defer src="assets/app.js"></script>
+  <script defer src="assets/notifications.js"></script>
+  <script defer src="assets/community.js"></script>
+  <script defer src="assets/highlights.js"></script>
+  <script defer src="assets/moderator.js"></script>
+</head>
+<body data-active="moderator">
+  <div data-header></div>
+  <main class="container layout">
+    <aside data-sidebar></aside>
+    <section class="content mod">
+      <div class="page-head page-head--plain">
+        <h1 class="page-head__title">Дашборд</h1>
+        <div class="mod-switch" id="period" role="radiogroup" aria-label="Период статистики">
+          <label><input type="radio" name="period" value="0" checked><span>Сегодня</span></label>
+          <label><input type="radio" name="period" value="1"><span>За 7 дней</span></label>
+          <label><input type="radio" name="period" value="2"><span>За 30 дней</span></label>
+        </div>
+      </div>
+      <div id="metrics" aria-label="Активность на сайте"></div>
+      <section class="panel">
+        <div class="mod-head"><h2 class="panel__title">Очередь модерации</h2>
+          <div class="mod-switch" id="status" role="radiogroup" aria-label="Статус">
+            <label><input type="radio" name="status" value="new" checked><span>Новые</span></label>
+            <label><input type="radio" name="status" value="done"><span>Архив</span></label>
+          </div>
+        </div>
+        <div id="kinds" aria-label="Тип заявки"></div>
+        <div class="mod-tools"><input id="query" type="search" aria-label="Поиск по очереди" placeholder="Поиск по имени, e-mail или теме"></div>
+        <div id="queue"></div>
+      </section>
+    </section>
+  </main>
+  <dialog id="review" aria-labelledby="review-title"></dialog>
+  <div data-footer></div>
+</body>
+</html>
