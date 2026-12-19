@@ -66,6 +66,21 @@
     catch (_) { showToast('Не удалось сохранить изменения. Проверьте доступность хранилища браузера.'); return false; }
   }
   save();
+  const examples = [
+    {id:'comment-demo-1',story:'gulnur-1',user:'olga',detail:'Подскажите, когда можно оценить окончательный результат?',age:5},
+    {id:'comment-demo-2',story:'delis-1',user:'irina',detail:'Скидки на все процедуры! За подробностями пишите в личные сообщения.',age:11},
+    {id:'comment-demo-3',story:'davin-1',user:'olga',detail:'Спасибо за разбор! Будет продолжение?',age:22}
+  ];
+  function commentList(){
+    const items = state.stories.flatMap(s=>(state.comments[s.id] || []).map((detail,i)=>({
+      id:'comment-'+s.id+'-'+i,story:s.id,user:'delis',detail,age:0
+    })));
+    return [...items,...examples].flatMap(c=>{
+      const story=state.stories.find(s=>s.id===c.story);
+      return story ? [{...c,kind:'comment',title:c.detail,file:story.title}] : [];
+    });
+  }
+  community.commentList=commentList;
   const activeStories = () => state.stories.filter(s => Date.now() - s.created < state.period * HOUR);
   const allowedStories = () => activeStories().filter(s => state.mode !== 'subscriptions' || !state.subscriptions.length || state.subscriptions.includes(s.author));
   const storiesFor = id => activeStories().filter(s => s.author === id).sort((a,b) => b.created - a.created);
@@ -284,7 +299,13 @@
       $('[data-story-like]').setAttribute('aria-pressed',reaction === 'like');
       $('[data-story-dislike]').setAttribute('aria-pressed',reaction === 'dislike');
       $('[data-likes-count]').textContent=12+(reaction === 'like' ? 1 : 0);
-      $('[data-story-comments]').innerHTML=(state.comments[s.id] || []).map(t=>`<p><strong>Делис:</strong> ${esc(t)}</p>`).join('');
+      const mod=community.moderation;
+      $('[data-story-comments]').innerHTML=commentList().filter(c=>c.story===s.id&&!mod.results?.[c.id]?.removed)
+        .map(c=>`<p><strong>${esc(authorById(c.user).name)}:</strong> ${esc(c.detail)}</p>`).join('');
+      const form=$('[data-comment-form]');
+      form.hidden=!!mod.accounts?.delis?.blocked;
+      if(!form.nextElementSibling.matches('[data-blocked]'))form.insertAdjacentHTML('afterend','<p data-blocked>Вы не можете оставлять комментарии: аккаунт заблокирован.</p>');
+      form.nextElementSibling.hidden=!form.hidden;
     }
     async function render() {
       if(!queue.length) {finish();return;}
@@ -326,7 +347,12 @@
     $('[data-story-replay]').addEventListener('click',()=>{index=0;render();});
     for (const reaction of ['like','dislike']) $(`[data-story-${reaction}]`).addEventListener('click',()=>{const s=queue[index];if(!s)return;state.reactions[s.id]=state.reactions[s.id] === reaction ? null : reaction;save();reactions();});
     $('[data-comment-toggle]').addEventListener('click',()=>{const panel=$('[data-comment-panel]');panel.hidden=!panel.hidden;setPause(true);if(!panel.hidden)panel.querySelector('input').focus();});
-    $('[data-comment-form]').addEventListener('submit',event=>{event.preventDefault();const input=event.currentTarget.querySelector('input'),s=queue[index];if(!input.value.trim() || !s)return;(state.comments[s.id] ||= []).push(input.value.trim());save();input.value='';reactions();});
+    window.addEventListener('storage',event=>{
+      if(event.key!==community.moderationKey)return;
+      community.moderation=JSON.parse(event.newValue || '{}');
+      reactions();
+    });
+    $('[data-comment-form]').addEventListener('submit',event=>{event.preventDefault();const input=event.currentTarget.querySelector('input'),s=queue[index];if(community.moderation.accounts?.delis?.blocked || !input.value.trim() || !s)return;(state.comments[s.id] ||= []).push(input.value.trim());save();input.value='';reactions();});
     document.addEventListener('keydown',event=>{if(event.key === 'Escape'){closeViewer();return;}if(event.target.matches('input,textarea'))return;if(event.key === 'ArrowRight')next();if(event.key === 'ArrowLeft')prev();if(event.code === 'Space') {event.preventDefault();setPause(!paused);}});
     document.addEventListener('visibilitychange',()=>{if(document.hidden)setPause(true);});
     video.addEventListener('ended',()=>{if(!finished){markSeen();next();}});

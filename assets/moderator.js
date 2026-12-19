@@ -4,7 +4,7 @@
   const state = api.moderation;
   state.accounts ??= {};
   state.results ??= {};
-  const kinds = {all:'Все',user:'Пользователи',video:'Видео',msg:'Обратная связь',doc:'Документы',pay:'Оплаты'};
+  const kinds = {all:'Все',user:'Пользователи',video:'Видео',comment:'Комментарии',msg:'Обратная связь',doc:'Документы',pay:'Оплаты'};
   const roles = {none:'Без роли',...Object.fromEntries(Object.entries(api.roles).map(([id,r])=>[id,r.label]))};
   const levels = {regular:'Обычный',plus:'PLUS',pro:'PRO'};
   const labels = {user:'Назначить',video:'Смотреть',msg:'Открыть',doc:'Проверить',pay:'Сверить'};
@@ -27,7 +27,9 @@
   const tasks = data.map(([kind,user,title,value,file,detail],i)=>({kind,user,title,value,file,detail,id:kind+'-'+user,age:[3,8,14,19,26,38,51,73,92,114,139,168][i]}));
   const others = api.allAuthors().filter(a=>!tasks.some(t=>t.kind==='user'&&t.user===a.id))
     .map(a=>({kind:'user',user:a.id,id:'user-'+a.id,title:'Профиль пользователя',existing:true}));
-  const list = [...tasks,...others];
+  labels.comment='Проверить';
+  glyphs.comment='<path d="M21 11a9 9 0 0 1-13 8l-5 2 1.5-5A9 9 0 1 1 21 11Z"/><path d="M8 10h8M8 14h5"/>';
+  const list = ()=>[...tasks,...api.commentList()].sort((a,b)=>a.age-b.age).concat(others);
   const dialog = $('review');
   let kind='all';
   const stats = [
@@ -49,11 +51,11 @@
   }
   function render(){
     const status=$('status').querySelector(':checked').value, q=$('query').value.trim().toLowerCase();
-    const pool=list.filter(t=>{
+    const pool=list().filter(t=>{
       const a=api.findAuthor(t.user);
       const done=!!state.results[t.id]||t.existing;
       return (status==='done')===!!done&&
-        [a.name,a.id+'@example.com',t.title,t.detail,roles[a.role],levels[a.level]].join(' ').toLowerCase().includes(q);
+        [a.name,a.id+'@example.com',t.title,t.detail,t.file,roles[a.role],levels[a.level]].join(' ').toLowerCase().includes(q);
     });
     const filtered=k=>pool.filter(t=>k==='all'||t.kind===k);
     $('kinds').innerHTML=Object.entries(kinds).map(([k,label])=>`<button data-kind="${k}" aria-pressed="${kind===k}">${label}<b>${filtered(k).length}</b></button>`).join('');
@@ -63,8 +65,8 @@
       const symbol=t.kind==='video' ? '<img class="mod-type video" src="assets/'+t.value+'" alt="">' :
         '<span class="mod-type '+t.kind+'">'+(t.kind==='user'?icon('users'):'<svg class="icon" viewBox="0 0 24 24">'+glyphs[t.kind]+'</svg>')+'</span>';
       const sub=t.kind==='user'?roles[a.role]+' · '+levels[a.level]:t.kind==='pay'?t.file+' · 1 месяц':t.file||kinds[t.kind];
-      return `<article class="mod-row"><div class="person-line">${symbol}<div><strong>${t.title}</strong><small>${sub}</small></div></div>${person(a)}
-        <div class="mod-state ${result?.denied?'denied':result||t.existing?'done':''}">${result?.label || (t.existing?'Активен':'Новая')}<small>${t.existing?'ID '+a.number:t.age<60?t.age+' мин назад':Math.floor(t.age/60)+' ч назад'}</small></div>
+      return `<article class="mod-row"><div class="person-line">${symbol}<div><strong class="mod-preview">${escape(t.title)}</strong><small>${t.kind==='comment'?'Комментарий · ':''}${escape(sub)}</small></div></div>${person(a)}
+        <div class="mod-state ${result?.denied?'denied':result||t.existing?'done':''}">${result?.label || (t.existing?'Активен':t.kind==='comment'?'Новый':'Новая')}<small>${t.existing?'ID '+a.number:t.age===0?'':t.age<60?t.age+' мин назад':Math.floor(t.age/60)+' ч назад'}</small></div>
         <button class="button button--small ${result||t.existing?'button--secondary':'button--outline'}" data-task="${t.id}">${t.kind==='user'?'Изменить':result?'Подробнее':labels[t.kind]}</button></article>`;
     }).join('') || '<div class="mod-empty">Нет заявок по выбранным условиям</div>';
   }
@@ -82,7 +84,38 @@
   function select(id,title,items,current){
     return `<label>${title}<select id="${id}">${Object.entries(items).map(([key,label])=>'<option value="'+key+'" '+(current===key?'selected':'')+'>'+label+'</option>').join('')}</select></label>`;
   }
+  function reviewComment(t){
+    const a=api.findAuthor(t.user), old=state.results[t.id];
+    const blocked=state.accounts[a.id]?.blocked;
+    const body=person(a)+'<small>Актуальное · '+escape(t.file)+'</small><div class="mod-paper">'+escape(t.detail)+'</div>';
+    open('Комментарий',body+
+      (old?'<p>'+old.label+' · '+old.date+'</p>':'')+
+      (blocked?'<p>Пользователь заблокирован</p>':'')+
+      '<div class="review-actions">'+
+      (!old?'<button class="button button--primary" id="keep">Оставить</button>':'')+
+      (!old?.removed?'<button class="button button--danger" id="remove">Удалить комментарий</button>':'')+
+      '<button class="button button--outline" id="block">'+(blocked?'Разблокировать':'Заблокировать')+' пользователя</button></div>');
+    function decide(label,removed){
+      state.results[t.id]={label,removed,denied:removed,date:new Date().toLocaleString('ru-RU')};
+      save();
+    }
+    if($('keep'))$('keep').onclick=()=>decide('Оставлен',false);
+    function confirmAction(user){
+      const title=!user?'Удалить комментарий?':blocked?'Разблокировать пользователя?':'Заблокировать пользователя?';
+      const info=!user?'Скроется только этот комментарий. Автор сможет писать новые.':blocked?'Автор снова сможет писать комментарии. Удалённые сообщения не восстановятся.':'Автор не сможет писать новые комментарии. Этот комментарий будет удалён, остальные сохранятся.';
+      open(title,body+'<p>'+info+'</p><div class="review-actions"><button class="button button--secondary" id="back">Отмена</button><button class="button button--danger" id="confirm">'+(!user?'Удалить':blocked?'Разблокировать':'Заблокировать')+'</button></div>');
+      $('back').onclick=()=>reviewComment(t);
+      $('confirm').onclick=()=>{
+        if(user)(state.accounts[a.id]??={}).blocked=!blocked;
+        if(user&&blocked)return save();
+        decide(user?'Блокировка':'Удалён',true);
+      };
+    }
+    if($('remove'))$('remove').onclick=()=>confirmAction(false);
+    $('block').onclick=()=>confirmAction(true);
+  }
   function review(t){
+    if(t.kind==='comment')return reviewComment(t);
     const a=api.findAuthor(t.user), old=state.results[t.id], editable=t.kind==='user'||!old;
     const actions={user:'Сохранить',video:'Одобрить видео',doc:'Подтвердить роль',pay:'Подтвердить оплату',msg:'Закрыть обращение'};
     const success={user:'Проверен',video:'Одобрено',doc:'Подтверждено',pay:'Подтверждено',msg:'Закрыто'};
@@ -129,6 +162,7 @@
   $('query').oninput=render;
   $('status').onchange=render;
   $('kinds').onclick=e=>{const b=e.target.closest('[data-kind]');if(b){kind=b.dataset.kind;render()}};
-  $('queue').onclick=e=>{const b=e.target.closest('[data-task]');if(b)review(list.find(t=>t.id===b.dataset.task))};
+  $('queue').onclick=e=>{const b=e.target.closest('[data-task]');if(b)review(list().find(t=>t.id===b.dataset.task))};
+  window.addEventListener('storage',e=>{if(e.key==='aestube-highlights-v1')render()});
   metrics();render();
 })();

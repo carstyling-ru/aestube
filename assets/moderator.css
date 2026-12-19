@@ -34,6 +34,9 @@
 .mod-type.doc {background:#f4edf9;color:#854999}
 .mod-type.pay {background:#e5f6ef;color:#187456}
 .mod-type.msg {background:#fff2df;color:#ac641d}
+.mod-type.comment {background:#edeefa;color:#6557a5}
+.mod-preview {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#review .review-actions button {white-space:normal}
 .mod-row .button {justify-self:end;width:100%}
 .mod-state {font-size:12px;color:var(--blue)}
 .mod-state.done {color:#237352}
